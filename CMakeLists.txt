@@ -77,3 +77,33 @@ target_compile_definitions(charset PRIVATE
 target_link_libraries(iconv PRIVATE charset)
 
 install(FILES libiconv/lib/charset.alias DESTINATION libexec/darling/usr/lib)
+
+# The ppc slice (opt-in, see cmake/darling_ppc.cmake): the libstdc++ of the slice depends on libiconv
+if (DARLING_PPC)
+	set(iconv_ppc_includes
+		${CMAKE_CURRENT_SOURCE_DIR}/libiconv ${CMAKE_CURRENT_SOURCE_DIR}/libiconv/lib ${CMAKE_CURRENT_SOURCE_DIR}/libiconv/srclib
+		${CMAKE_CURRENT_SOURCE_DIR}/libiconv/include ${CMAKE_CURRENT_SOURCE_DIR}/libiconv/libcharset/include)
+	set(iconv_ppc_definitions -DHAVE_CONFIG_H -DBUILDING_DLL -DENABLE_RELOCATABLE -DIN_LIBRARY -DNO_XMALLOC -DPIC -DHAVE_STDINT_H=1 "-Davailability(...)=")
+	darling_ppc_library(charset
+		SOURCES ${charset_SRCS}
+		DEFINITIONS ${iconv_ppc_definitions} -DBUILDING_LIBCHARSET -Drelocate=libcharset_relocate -Dset_relocation_prefix=libcharset_set_relocation_prefix
+		INCLUDE_DIRECTORIES ${iconv_ppc_includes}
+		OUTPUT_NAME libcharset.1.dylib
+		INSTALL_NAME /usr/lib/libcharset.1.dylib
+		COMPATIBILITY_VERSION 2.0.0
+		CURRENT_VERSION 2.0.0
+		LIBRARIES system_kernel system_c system_malloc system_pthread platform system_dyld
+		STATIC_LIBGCC)
+	darling_ppc_merge(charset charset)
+	darling_ppc_library(iconv
+		SOURCES ${iconv_SRCS}
+		DEFINITIONS ${iconv_ppc_definitions} -DBUILDING_LIBICONV -Drelocate=libiconv_relocate -Dset_relocation_prefix=libiconv_set_relocation_prefix
+		INCLUDE_DIRECTORIES ${iconv_ppc_includes}
+		OUTPUT_NAME libiconv.2.dylib
+		INSTALL_NAME /usr/lib/libiconv.2.dylib
+		COMPATIBILITY_VERSION 7.0.0
+		CURRENT_VERSION 7.0.0
+		LIBRARIES system_kernel system_c system_malloc system_pthread platform system_dyld charset
+		STATIC_LIBGCC)
+	darling_ppc_merge(iconv iconv)
+endif ()
