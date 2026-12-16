@@ -4,30 +4,24 @@
 
 https://github.com/apple-oss-distributions/libiconv/tree/libiconv-59
 
-The tree under `libiconv/` is **GNU libiconv 1.11** as Apple shipped it in `libiconv-59`
-(Apple's `iconv.h` says `_LIBICONV_VERSION 0x010B` and its `NEWS` ends at "New in 1.11").
+The tree is Apple's **`libiconv-115.120.2`** (2026-06-05), Apple's newest release.  It is the
+**citrus** implementation - FreeBSD's libc `iconv`, which Apple adopted at `libiconv-80`
+(2023-09-20) - in place of the GNU libiconv 1.11 this repository used to vendor, so this is a
+different code base rather than a newer revision:
 
-`libiconv-64` is Apple's **last GNU-based release**, and it is byte-identical to `libiconv-59`
-in every source this repository compiles — its only change is a whitespace fix inside an XML
-string in `libiconv.plist`.  Everything from `libiconv-80` (2023-09-20) on is a **different
-implementation**: the citrus/NetBSD `iconv` with `citrus/`, `csmapper/`, `esdb/`, `i18n/`,
-`libiconv_modules/` and the `mkcsmapper`/`mkesdb` table generators.  Adopting Apple's newest
-release (`libiconv-115.120.2`) is therefore a porting project, not an import, and is left to
-its own round.
+* `citrus/` is the library (33 sources) and `libiconv_modules/` the 24 loadable encoding
+  modules, which `citrus_module.c` dlopen()s as `lib<NAME>.dylib` from `/usr/lib/i18n`.
+* `libcharset/` is `libcharset.1.dylib`, `iconv/` is the `iconv(1)` tool.
+* `csmapper/` and `esdb/` are the table sources and `mkcsmapper/`, `mkesdb/` their compilers,
+  but the **generated tables are committed** under `i18n/` (423 `.mps`, 242 `.esdb`, 27
+  `.646`, `mapper.dir.db`, `charset.pivot.pvdb`, `esdb.*.db`), so the build does not run the
+  compilers.
+* `CMakeLists.txt` and `darling/include/` are Darling's own; the three headers there are the
+  ones the superproject's SDK exposes as `<iconv.h>`, `<libcharset.h>` and
+  `<localcharset.h>`, and they forward to Apple's.
 
-`CMakeLists.txt` and `darling/` are Darling's own.  The build compiles exactly three files:
-`libiconv/lib/iconv.c` (into `libiconv.2.dylib`) and
-`libiconv/libcharset/lib/{localcharset,relocatable}.c` (into `libcharset.1.dylib`).
-
-What adopting Apple's newer implementation would take, measured from Apple's
-`libiconv.xcodeproj` at `libiconv-115.120.2`: **34 build targets** - the `libiconv` library
-(33 sources), `libcharset`, the `iconv` command line tool, and about **25 loadable
-modules** (`BIG5`, `EUC`, `EUCTW`, `GBK2K`, `HZ`, `ISO2022`, `JOHAB`, `MSKanji`,
-`UTF7`, `UTF8`, `UTF8MAC`, `UTF1632`, `VIQR`, `ZW`, `UES`, `DECKanji`, `DECHanyu`,
-`iconv_std`, `iconv_none`, ...) that `citrus_module.c` dlopen()s by name from the
-guest's `/usr/lib/i18n/`, plus the `mkcsmapper`/`mkesdb` generators that turn the 499
-`csmapper/**/*.src` and 122 `esdb/**/*.src` tables into the `.cmapper`/`.esdb` data
-files the library loads.  That is a porting project, not a version bump.
+`citrus/iconv.h` keeps `_LIBICONV_VERSION` at `0x010B` and exports `_libiconv_version`, so the
+version the SDK reports is unchanged from the GNU library it replaces.
 
 ## Updating Source
 
