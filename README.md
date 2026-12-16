@@ -19,6 +19,16 @@ its own round.
 `libiconv/lib/iconv.c` (into `libiconv.2.dylib`) and
 `libiconv/libcharset/lib/{localcharset,relocatable}.c` (into `libcharset.1.dylib`).
 
+What adopting Apple's newer implementation would take, measured from Apple's
+`libiconv.xcodeproj` at `libiconv-115.120.2`: **34 build targets** - the `libiconv` library
+(33 sources), `libcharset`, the `iconv` command line tool, and about **25 loadable
+modules** (`BIG5`, `EUC`, `EUCTW`, `GBK2K`, `HZ`, `ISO2022`, `JOHAB`, `MSKanji`,
+`UTF7`, `UTF8`, `UTF8MAC`, `UTF1632`, `VIQR`, `ZW`, `UES`, `DECKanji`, `DECHanyu`,
+`iconv_std`, `iconv_none`, ...) that `citrus_module.c` dlopen()s by name from the
+guest's `/usr/lib/i18n/`, plus the `mkcsmapper`/`mkesdb` generators that turn the 499
+`csmapper/**/*.src` and 122 `esdb/**/*.src` tables into the `.cmapper`/`.esdb` data
+files the library loads.  That is a porting project, not a version bump.
+
 ## Updating Source
 
 When updating the source code, make sure to refer to the [`Updating Sources`](https://docs.darlinghq.org/contributing/updating-sources/index.html#updating-sources) section from the Darling Docs website. Additional details (if any) can be found in [`darling/notes/UPDATE_SOURCE.md`](darling/notes/UPDATE_SOURCE.md).
