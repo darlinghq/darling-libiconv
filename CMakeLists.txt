@@ -88,7 +88,8 @@ set(iconv_SRCS
 )
 add_darling_library(iconv SHARED ${iconv_SRCS})
 make_fat(iconv)
-target_link_libraries(iconv PRIVATE system)
+# citrus_iconv.c calls locale_charset() (libcharset)
+target_link_libraries(iconv PRIVATE charset system)
 target_compile_definitions(iconv PRIVATE BUILDING_LIBICONV ${ICONV_DEFS})
 set_target_properties(iconv PROPERTIES OUTPUT_NAME "iconv.2")
 InstallSymlink("libiconv.2.dylib" "${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/lib/libiconv.dylib")
@@ -336,7 +337,7 @@ add_darling_library(libiconv_module_UTF8MAC SHARED
 	libiconv_modules/UTF8MAC/citrus_utf8mac.c
 )
 make_fat(libiconv_module_UTF8MAC)
-target_include_directories(libiconv_module_UTF8MAC PRIVATE libiconv_modules/UTF8MAC)
+target_include_directories(libiconv_module_UTF8MAC PRIVATE libiconv_modules/UTF8MAC libiconv_modules/UTF8)
 target_compile_definitions(libiconv_module_UTF8MAC PRIVATE ${ICONV_MODULE_DEFS})
 target_link_libraries(libiconv_module_UTF8MAC PRIVATE iconv system)
 set_target_properties(libiconv_module_UTF8MAC PROPERTIES OUTPUT_NAME "UTF8MAC")
@@ -441,6 +442,21 @@ set_target_properties(libiconv_module_mapper_serial PROPERTIES OUTPUT_NAME "mapp
 
 install(TARGETS libiconv_module_mapper_serial DESTINATION libexec/darling/usr/lib/i18n)
 
+# Apple builds libmapper_parallel.dylib from the same source file as libmapper_serial.dylib
+set(DYLIB_COMPAT_VERSION "5.0.0")
+set(DYLIB_CURRENT_VERSION "5.0.0")
+set(DYLIB_INSTALL_NAME "/usr/lib/i18n/libmapper_parallel.dylib")
+add_darling_library(libiconv_module_mapper_parallel SHARED
+	libiconv_modules/mapper_serial/citrus_mapper_serial.c
+)
+make_fat(libiconv_module_mapper_parallel)
+target_include_directories(libiconv_module_mapper_parallel PRIVATE libiconv_modules/mapper_serial)
+target_compile_definitions(libiconv_module_mapper_parallel PRIVATE ${ICONV_MODULE_DEFS})
+target_link_libraries(libiconv_module_mapper_parallel PRIVATE iconv system)
+set_target_properties(libiconv_module_mapper_parallel PROPERTIES OUTPUT_NAME "mapper_parallel")
+
+install(TARGETS libiconv_module_mapper_parallel DESTINATION libexec/darling/usr/lib/i18n)
+
 set(DYLIB_COMPAT_VERSION "5.0.0")
 set(DYLIB_CURRENT_VERSION "5.0.0")
 set(DYLIB_INSTALL_NAME "/usr/lib/i18n/libmapper_std.dylib")
@@ -480,8 +496,10 @@ if (DARLING_PPC)
 		"-D_PATH_I18NMODULE=\"/usr/lib/i18n\"" "-D_PATH_ESDB=\"/usr/share/i18n/esdb\"" "-D_PATH_CSMAPPER=\"/usr/share/i18n/csmapper\"")
 	set(iconv_ppc_libraries system_kernel system_c system_malloc system_pthread platform system_dyld)
 	darling_ppc_library(charset
-		SOURCES libcharset/libcharset.c
+		# The slice has no libsystem_darwin: locale_charset()'s internal-content check is answered by darling/ppc/variant.c
+		SOURCES libcharset/libcharset.c darling/ppc/variant.c
 		DEFINITIONS ${iconv_ppc_definitions} -DBUILDING_LIBCHARSET
+			-Dos_variant_has_internal_content=darling_ppc_os_variant_has_internal_content
 		INCLUDE_DIRECTORIES ${iconv_ppc_includes}
 		OUTPUT_NAME libcharset.1.dylib
 		INSTALL_NAME /usr/lib/libcharset.1.dylib
@@ -498,7 +516,7 @@ if (DARLING_PPC)
 		INSTALL_NAME /usr/lib/libiconv.2.dylib
 		COMPATIBILITY_VERSION 7.0.0
 		CURRENT_VERSION 7.0.0
-		LIBRARIES ${iconv_ppc_libraries}
+		LIBRARIES ${iconv_ppc_libraries} charset
 		STATIC_LIBGCC)
 	darling_ppc_merge(iconv iconv)
 
@@ -507,6 +525,7 @@ if (DARLING_PPC)
 			SOURCES ${source}
 			DEFINITIONS ${iconv_ppc_definitions}
 			INCLUDE_DIRECTORIES ${iconv_ppc_includes} ${CMAKE_CURRENT_SOURCE_DIR}/libiconv_modules/${module}
+				${CMAKE_CURRENT_SOURCE_DIR}/libiconv_modules/UTF8
 			OUTPUT_NAME ${library}
 			INSTALL_NAME /usr/lib/i18n/${library}
 			COMPATIBILITY_VERSION 5.0.0
@@ -537,6 +556,7 @@ if (DARLING_PPC)
 	iconv_ppc_module(mapper_646 libiconv_modules/mapper_646/citrus_mapper_646.c libmapper_646.dylib)
 	iconv_ppc_module(mapper_none libiconv_modules/mapper_none/citrus_mapper_none.c libmapper_none.dylib)
 	iconv_ppc_module(mapper_serial libiconv_modules/mapper_serial/citrus_mapper_serial.c libmapper_serial.dylib)
+	iconv_ppc_module(mapper_parallel libiconv_modules/mapper_serial/citrus_mapper_serial.c libmapper_parallel.dylib)
 	iconv_ppc_module(mapper_std libiconv_modules/mapper_std/citrus_mapper_std.c libmapper_std.dylib)
 	iconv_ppc_module(mapper_zone libiconv_modules/mapper_zone/citrus_mapper_zone.c libmapper_zone.dylib)
 endif ()
