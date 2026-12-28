@@ -85,6 +85,7 @@ set(iconv_SRCS
 	citrus/iconv_set_relocation_prefix.c
 	citrus/iconvctl.c
 	citrus/iconvlist.c
+	darling/gnu_names.c
 )
 add_darling_library(iconv SHARED ${iconv_SRCS})
 make_fat(iconv)
