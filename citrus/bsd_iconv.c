@@ -215,6 +215,7 @@ __bsd_iconvlist(int (*do_one) (unsigned int, const char * const *,
 	char *curitem, *curkey, *slashpos;
 	size_t sz;
 	unsigned int i, j, n;
+	int stop;
 
 	i = 0;
 	names = NULL;
@@ -269,11 +270,18 @@ __bsd_iconvlist(int (*do_one) (unsigned int, const char * const *,
 			names[j++] = curitem;
 		}
 		np = (const char * const *)names;
-		do_one(j, np, data);
+		/*
+		 * QUIRK: a nonzero return value of the callback ends the listing. The manual page doesn't say so.
+		 * Evidence: black-box observation of iconvlist() on Mac OS X 10.14.4 (141 calls for a callback that returns 0,
+		 * one for a callback that returns 1). Test: libiconv_gnu_names in darling.
+		 */
+		stop = do_one(j, np, data);
 		for (n = 0; n < j; n++)
 			free(names[n]);
 		free(names);
 		names = NULL;
+		if (stop)
+			break;
 	}
 
 out:
